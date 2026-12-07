@@ -17,7 +17,7 @@ print("Isi kolom label asli di CSV:")
 print(df[COL_TYPE].value_counts())
 
 # 2. Ambil sampel 5.000 baris
-df = df.sample(n=min(5000, len(df)), random_state=42)
+#df = df.sample(n=min(5000, len(df)), random_state=42)
 
 # Label biner: mengenali berbagai variasi label aman (benign/good/legitimate/safe/0)
 label_aman = {"benign", "good", "legitimate", "safe", "0", "0.0"}

@@ -11,7 +11,7 @@ st.set_page_config(page_title="Detektor Phishing & URL", page_icon="🛡️", la
 @st.cache_resource
 def load_models():
     email_svm = joblib.load("email_baseline_svm.pkl")
-    url_model = joblib.load("url_model.pkl")
+    url_model = joblib.load("url_model_tuned.pkl")
     
     # Ganti 'username_kamu' dengan username Hugging Face milikmu
     repo_id = "cmlaptr/distilbert-phishing-detector"

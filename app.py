@@ -8,7 +8,7 @@ st.set_page_config(page_title="Detektor Phishing & URL", page_icon="🛡️", la
 @st.cache_resource
 def load_models():
     email_model = joblib.load("email_baseline_svm.pkl")
-    url_model = joblib.load("url_model.pkl")
+    url_model = joblib.load("url_model_tuned.pkl")
     return email_model, url_model
 
 st.title("🛡️ Sistem Deteksi Email Phishing & URL Berbahaya")

@@ -19,11 +19,11 @@ from url_features import ekstrak_fitur_url
 # 1. LOAD DATASET PENUH & EKSTRAKSI FITUR LEKSIKAL
 # ==========================================================
 print("=== 1. MEMUAT DATASET PENUH & EKSTRAKSI FITUR ===")
-df = pd.read_csv("CEAS_08.csv")[["body", "label"]].dropna()
+df = pd.read_csv("malicious_phish.csv")[["url", "type"]].dropna()
 
 label_aman = {"benign", "good", "legitimate", "safe", "0", "0.0"}
-df["label"] = df["body"].index.map(
-    lambda idx: 0 if str(df.loc[idx, "label"]).strip().lower() in label_aman else 1
+df["label"] = df["type"].apply(
+    lambda x: 0 if str(x).strip().lower() in label_aman else 1
 )
 
 print(f"Total data valid: {len(df)} baris")

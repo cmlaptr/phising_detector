@@ -11,7 +11,7 @@ st.set_page_config(page_title="Detektor Phishing & URL", page_icon="🛡️", la
 @st.cache_resource
 def load_models():
     email_svm = joblib.load("email_baseline_svm.pkl")
-    url_model = joblib.load("url_model.pkl")
+    url_model = joblib.load("url_model_tuned.pkl")
     
     # Ganti 'username_kamu' dengan username Hugging Face milikmu
     repo_id = "cmlaptr/distilbert-phishing-detector"
@@ -80,7 +80,7 @@ with tab1:
                     alasan.append(f"• **Tautan Terdeteksi ({len(urls_ditemukan)} URL):** `{url_pertama}`")
                     if any(d in url_pertama.lower() for d in domain_resmi):
                         alasan.append("• **Catatan Domain:** Tautan mengarah ke domain resmi yang dikenal (`whitelist`). Risiko kemungkinan *False Positive*.")
-
+                                                                                                                                                                                                                                                                                                                     
                 if any(k in teks_lower for k in ["yang", "untuk", "dengan", "atau", "jika", "kamu", "anda", "berikut"]):
                     alasan.append("• **Catatan Model (Bahasa):** Email terdeteksi berbahasa Indonesia, sedangkan model DistilBERT dilatih khusus pada korpus bahasa Inggris (`CEAS_08`), sehingga skor bisa bias.")
 
@@ -95,21 +95,48 @@ with tab1:
 with tab2:
     st.subheader("Deteksi URL Berbahaya (Analisis Leksikal)")
     url_input = st.text_input("Masukkan URL:", placeholder="Contoh: http://secure-login-verify-account.xyz/update?id=123")
+    
     if st.button("Periksa URL", type="primary"):
         if url_input.strip():
             fitur = ekstrak_fitur_url(url_input)
             df_fitur = pd.DataFrame([fitur])
-            pred_url = url_model.predict(df_fitur)[0]
             proba_url = url_model.predict_proba(df_fitur)[0][1] * 100
 
             st.metric("Skor Risiko URL", f"{proba_url:.1f}%")
             st.progress(int(proba_url))
-            if pred_url == 1:
-                st.error("⚠️ URL TERINDIKASI BERBAHAYA!")
-            else:
-                st.success("✅ URL TERDETEKSI AMAN.")
 
-            with st.expander("Lihat Detail Fitur Leksikal yang Diekstrak"):
+            # 1. Klasifikasi bertingkat (setara dengan Tab 1)
+            if proba_url >= 75:
+                st.error("⚠️ **Risiko Tinggi URL BERBAHAYA!** Jangan buka tautan ini.")
+            elif proba_url >= 50:
+                st.warning("🟡 **URL Mencurigakan (Perlu Verifikasi).** Terdapat beberapa anomali struktur tautan. Pastikan domain tujuan benar-benar resmi.")
+            else:
+                st.success("✅ **URL TERDETEKSI AMAN.**")
+
+            # 2. Panel Penjelasan Indikator Leksikal (XAI)
+            with st.expander("🔍 Lihat Analisis & Indikator Leksikal Terdeteksi", expanded=True):
+                indikator = []
+                if fitur.get("punya_ip", 0) == 1:
+                    indikator.append("• **Alamat IP Mentah:** Domain menggunakan angka IP langsung tanpa nama domain resmi (indikasi kuat *phishing*).")
+                if fitur.get("pakai_https", 0) == 0:
+                    indikator.append("• **Tanpa Enkripsi HTTPS:** Tautan masih menggunakan protokol `http://` yang tidak terenkripsi.")
+                if fitur.get("ada_simbol_at", 0) == 1:
+                    indikator.append("• **Simbol `@` Terdeteksi:** Karakter `@` sering dipakai untuk mengecoh pengguna dan mengarahkan ke domain palsu.")
+                if fitur.get("entropi_domain", 0) > 3.5:
+                    indikator.append(f"• **Entropi Domain Tinggi ({fitur['entropi_domain']}):** Susunan karakter domain terlihat acak/kompleks (*obfuscation*).")
+                if fitur.get("panjang_url", 0) > 75:
+                    indikator.append(f"• **URL Terlalu Panjang ({fitur['panjang_url']} karakter):** Tautan panjang sering digunakan untuk menyembunyikan sub-domain palsu.")
+                if fitur.get("jumlah_strip", 0) >= 3 or fitur.get("jumlah_titik", 0) >= 4:
+                    indikator.append("• **Struktur Sub-domain/Simbol Berlebih:** Banyak menggunakan tanda hubung (`-`) atau titik (`.`) untuk meniru situs resmi.")
+
+                if indikator:
+                    for item in indikator:
+                        st.markdown(item)
+                else:
+                    st.write("• Tidak ditemukan anomali struktur leksikal yang mencurigakan (menggunakan HTTPS dan struktur domain normal).")
+
+            # 3. Detail JSON Teknis (untuk demonstrasi ke dosen)
+            with st.expander("📊 Lihat Data Mentah 12 Fitur Leksikal (JSON)"):
                 st.json(fitur)
         else:
-            st.warning("Masukkan URL terlebih dahulu.")
+            st.warning("Masukkan URL terlebih dahulu.")                                   
